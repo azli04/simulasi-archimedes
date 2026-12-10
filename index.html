@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>Eksperimen Telur Melayang</title>
+<style>
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f0f0f0;
+    color: #111;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  h1 {
+    text-align: center;
+    font-size: clamp(22px, 4vw, 30px);
+    margin: 14px 12px 10px;
+    letter-spacing: .2px;
+  }
+  .layout {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 10px 18px;
+  }
+  /* ---------- panel kiri ---------- */
+  .kiri {
+    width: 232px;
+    flex: 0 0 232px;
+    padding: 10px 6px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .kiri .asumsi { margin: 0 0 6px; }
+  .kiri label { display: block; margin-top: 10px; }
+  .kiri input {
+    display: block;
+    width: 100%;
+    min-height: 36px;
+    margin-top: 3px;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 15px;
+    border: 1px solid #b9b9b9;
+    border-radius: 3px;
+    background: #fff;
+    color: #111;
+  }
+  .kiri input:focus { outline: 2px solid #288bb4; outline-offset: 0; border-color: #288bb4; }
+  .kiri button {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    margin-top: 8px;
+    padding: 7px 10px;
+    font: inherit;
+    font-size: 14px;
+    background: #f7f7f7;
+    border: 1px solid #c4c4c4;
+    border-radius: 4px;
+    cursor: pointer;
+    color: #111;
+  }
+  .kiri button:hover { background: #eaf3f8; border-color: #9fc6d8; }
+  .kiri button:active { background: #dceef6; }
+  .kiri .catatan { margin-top: 14px; }
+  .galat {
+    display: none;
+    margin-top: 12px;
+    padding: 9px 10px;
+    background: #fdecec;
+    border: 1px solid #e5a3a3;
+    border-radius: 4px;
+    color: #7a1414;
+    font-size: 13.5px;
+  }
+  .galat.tampil { display: block; }
+
+  /* ---------- panel kanan ---------- */
+  .kanan { flex: 1 1 auto; min-width: 0; }
+  canvas { display: block; width: 100%; }
+  #kanvas { background: #eef6fa; height: 380px; }
+  #grafik { background: #fff; height: 190px; margin-top: 6px; }
+
+  .tabel-wrap { background: #fff; margin-top: 6px; border: 1px solid #d5d5d5; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 5px 10px; text-align: center; white-space: nowrap; }
+  th { font-weight: 400; color: #222; border-bottom: 1px solid #e2e2e2; background: #fafafa; }
+  td:first-child, th:first-child { text-align: left; white-space: normal; }
+  tbody tr:nth-child(even) td { background: #f7fbfd; }
+  td.angka { font-variant-numeric: tabular-nums; }
+
+  .rumus {
+    display: none;
+    margin-top: 6px;
+    background: #fff;
+    border: 1px solid #d5d5d5;
+    padding: 14px 16px;
+  }
+  .rumus.tampil { display: block; }
+  .rumus h2 { font-size: 17px; margin: 0 0 10px; }
+  .rumus pre {
+    margin: 0;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 13.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  @media (max-width: 760px) {
+    .layout { flex-direction: column; padding: 0 8px 16px; }
+    .kiri { width: auto; flex: none; padding: 4px 2px 2px; }
+    .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+    .input-grid .penuh { grid-column: 1 / -1; }
+    .tombol-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+    .kiri button { margin-top: 0; }
+    #kanvas { height: 1020px; }
+    table { font-size: 12.5px; }
+    th, td { padding: 5px 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* animasi tetap jalan karena itu inti simulasinya, tapi tanpa jeda panjang */
+  }
+</style>
+</head>
+<body>
+<h1>Eksperimen Telur Melayang</h1>
+
+<div class="layout">
+  <aside class="kiri">
+    <p class="asumsi">Asumsi tetap: m = 60 g<br>V = 57,7268 cm³; g = 10 m/s²</p>
+    <div class="input-grid">
+      <label>Jari-jari dalam gelas (cm)
+        <input id="in-r" type="text" inputmode="decimal" value="3.5">
+      </label>
+      <label>Tinggi awal air (cm)
+        <input id="in-h1" type="text" inputmode="decimal" value="8">
+      </label>
+      <label>Garam gelas A (sdt)
+        <input id="in-a" type="text" inputmode="decimal" value="0">
+      </label>
+      <label>Garam gelas B (sdt)
+        <input id="in-b" type="text" inputmode="decimal" value="2.5">
+      </label>
+      <label class="penuh">Garam gelas C (sdt)
+        <input id="in-c" type="text" inputmode="decimal" value="6">
+      </label>
+    </div>
+    <div class="tombol-grid">
+      <button type="button" id="btn-terapkan">Terapkan</button>
+      <button type="button" id="btn-ulangi">Ulangi animasi</button>
+      <button type="button" id="btn-reset">Reset</button>
+      <button type="button" id="btn-rumus" aria-expanded="false">Perhitungan lengkap</button>
+    </div>
+    <p class="catatan">Asumsi: 1 sdt = 5 g, volume tetap.<br>Hampir melayang: ±0,003 N.<br>Animasi skematis.</p>
+    <p class="galat" id="galat" role="alert"></p>
+  </aside>
+
+  <main class="kanan">
+    <canvas id="kanvas" aria-label="Animasi tiga gelas: telur tenggelam di gelas A, hampir melayang di gelas B, dan terapung di gelas C"></canvas>
+
+    <div class="tabel-wrap">
+      <table>
+        <thead>
+          <tr><th>Parameter teoritis</th><th>Gelas A</th><th>Gelas B</th><th>Gelas C</th></tr>
+        </thead>
+        <tbody id="tabel-body"></tbody>
+      </table>
+    </div>
+
+    <canvas id="grafik" aria-label="Grafik batang gaya apung penuh dan gaya berat untuk gelas A, B, dan C"></canvas>
+
+    <section class="rumus" id="rumus">
+      <h2>Perhitungan fisika</h2>
+      <pre id="rumus-teks"></pre>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* Konstanta & rumus sama persis dengan simulasi_archimedes_final_animasi.py */
+var TOLERANSI = 0.003, MASSA = 60, VOLUME = 57.7268, G = 10, GRAM_PER_SENDOK = 5;
+var NILAI_AWAL = [3.5, 8, 0, 2.5, 6];
+
+function hitung(r, h1, garam) {
+  if (![r, h1, garam].every(isFinite)) throw new Error("Masukkan angka yang valid.");
+  if (Math.min(r, h1) <= 0 || garam < 0) throw new Error("Parameter harus positif dan garam tidak negatif.");
+  var luas = Math.PI * r * r;
+  var volume = VOLUME / 1000000;
+  var h2 = h1 + VOLUME / luas;
+  var volumeAir = Math.PI * r * r * h1 / 1000000;
+  var massaKg = MASSA / 1000;
+  var massaGaram = garam * GRAM_PER_SENDOK / 1000;
+  if (massaGaram > 250 * volumeAir) throw new Error("Massa garam maksimal 25% massa air pada model ini.");
+  var rho = 1000 + massaGaram / volumeAir;
+  var berat = massaKg * G;
+  var penuh = rho * G * volume;
+  var resultan = penuh - berat;
+  var kondisi = Math.abs(resultan) < 1e-10 ? "Melayang" : (resultan < 0 ? "Tenggelam" : "Terapung");
+  var tercelup = kondisi === "Terapung" ? massaKg / rho : volume;
+  var akhir = rho * G * tercelup;
+  var normal = kondisi === "Tenggelam" ? Math.max(0, berat - akhir) : 0;
+  var tinggiAkhir = h1 + tercelup * 1000000 / luas;
+  var persen = tercelup / volume * 100;
+  var visual = (kondisi !== "Melayang" && Math.abs(resultan) <= TOLERANSI) ? "Hampir melayang" : kondisi;
+  return { h2: h2, tinggi_akhir: tinggiAkhir, volume: volume, volume_air: volumeAir,
+           delta_h: h2 - h1, rho: rho, berat: berat, penuh: penuh, resultan: resultan,
+           tercelup: tercelup, akhir: akhir, normal: normal, persen: persen,
+           kondisi: kondisi, visual: visual };
+}
+
+var inputIds = ["in-r", "in-h1", "in-a", "in-b", "in-c"];
+var inputs = inputIds.map(function (id) { return document.getElementById(id); });
+var galatEl = document.getElementById("galat");
+var parameter = NILAI_AWAL.slice();
+var hasil = [];
+var posisi = [0, 0, 0];
+var lastTick = 0;
+
+var barisTabel = [
+  ["Tinggi air tercelup penuh (cm)", "h2"],
+  ["Tinggi air akhir teoritis (cm)", "tinggi_akhir"],
+  ["Kenaikan air tercelup penuh (cm)", "delta_h"],
+  ["Massa jenis larutan (kg/m³)", "rho"],
+  ["Gaya berat (N)", "berat"],
+  ["Gaya apung penuh (N)", "penuh"],
+  ["Resultan awal (N)", "resultan"],
+  ["Gaya apung akhir (N)", "akhir"],
+  ["Gaya normal dasar (N)", "normal"],
+  ["Persentase tercelup akhir (%)", "persen"],
+  ["Kondisi teoritis", "kondisi"]
+];
+
+function fmtG(n) { /* seperti format %g di Python */
+  return String(parseFloat(n.toPrecision(6)));
+}
+
+function terapkan() {
+  var angka, data = [];
+  try {
+    angka = inputs.map(function (el) {
+      var v = parseFloat(String(el.value).replace(",", "."));
+      if (String(el.value).trim() === "" || isNaN(v)) throw new Error("Masukkan angka yang valid.");
+      return v;
+    });
+    for (var i = 2; i < 5; i++) data.push(hitung(angka[0], angka[1], angka[i]));
+  } catch (e) {
+    galatEl.textContent = "Input salah: " + e.message;
+    galatEl.classList.add("tampil");
+    return;
+  }
+  galatEl.classList.remove("tampil");
+  parameter = angka;
+  hasil = data;
+  var tbody = document.getElementById("tabel-body");
+  tbody.innerHTML = "";
+  barisTabel.forEach(function (baris) {
+    var tr = document.createElement("tr");
+    var td0 = document.createElement("td");
+    td0.textContent = baris[0];
+    tr.appendChild(td0);
+    hasil.forEach(function (q) {
+      var td = document.createElement("td");
+      var v = q[baris[1]];
+      td.textContent = typeof v === "string" ? v : v.toFixed(4);
+      if (typeof v !== "string") td.className = "angka";
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  buatRumus();
+  gambarGrafik();
+  ulangi();
+}
+
+function ulangi() { posisi = [0, 0, 0]; lastTick = 0; }
+
+function reset() {
+  inputs.forEach(function (el, i) { el.value = String(NILAI_AWAL[i]); });
+  terapkan();
+}
+
+function buatRumus() {
+  var r = parameter[0], h1 = parameter[1], q0 = hasil[0];
+  var teks = "m = " + MASSA + " g = " + (MASSA / 1000) + " kg\n" +
+    "V = " + VOLUME + " cm³ = " + q0.volume.toFixed(10) + " m³\n" +
+    "Δh = V / (πr²) = " + VOLUME + " / (π × " + fmtG(r) + "²) = " + q0.delta_h.toFixed(4) + " cm\n" +
+    "h2 = h1 + Δh = " + fmtG(h1) + " + " + q0.delta_h.toFixed(4) + " = " + q0.h2.toFixed(4) + " cm\n" +
+    "W = mg = " + fmtG(MASSA / 1000) + " × " + G + " = " + q0.berat.toFixed(4) + " N\n";
+  hasil.forEach(function (q, i) {
+    var garam = parameter[2 + i];
+    teks += "\nGELAS " + "ABC"[i] + "\n" +
+      "Massa garam = " + fmtG(garam) + " × 5 = " + fmtG(garam * 5) + " g\n" +
+      "ρ cairan ≈ 1000 + massa garam (kg)/V air (m³) = " + q.rho.toFixed(4) + " kg/m³\n" +
+      "Fa penuh = ρ cairan × g × V = " + q.penuh.toFixed(5) + " N\n" +
+      "Resultan awal = Fa penuh - W = " + (q.resultan >= 0 ? "+" : "") + q.resultan.toFixed(5) + " N\n" +
+      "V tercelup akhir = " + (q.tercelup * 1e6).toFixed(4) + " cm³\n" +
+      "Persentase tercelup = Vt/V × 100% = " + q.persen.toFixed(2) + "%\n" +
+      "Fa akhir = ρ cairan × g × Vt = " + q.akhir.toFixed(5) + " N\n" +
+      "N dasar = " + q.normal.toFixed(5) + " N\n" +
+      "Tinggi air akhir = h1 + Vt/(πr²) = " + q.tinggi_akhir.toFixed(4) + " cm\n" +
+      "Resultan akhir = Fa akhir + N - W = " + (q.akhir + q.normal - q.berat).toFixed(5) + " N\n";
+  });
+  document.getElementById("rumus-teks").textContent = teks;
+}
+
+/* ---------- kanvas gelas ---------- */
+var kanvas = document.getElementById("kanvas");
+var ctx = kanvas.getContext("2d");
+var grafik = document.getElementById("grafik");
+var gtx = grafik.getContext("2d");
+
+function siapkanKanvas(cv) {
+  var dpr = window.devicePixelRatio || 1;
+  var w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+  }
+  var c = cv.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w: w, h: h };
+}
+
+function panah(c, x1, y1, x2, y2, warna) {
+  c.strokeStyle = warna; c.fillStyle = warna; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  var ang = Math.atan2(y2 - y1, x2 - x1), s = 7;
+  c.beginPath();
+  c.moveTo(x2, y2);
+  c.lineTo(x2 - s * Math.cos(ang - 0.42), y2 - s * Math.sin(ang - 0.42));
+  c.lineTo(x2 - s * Math.cos(ang + 0.42), y2 - s * Math.sin(ang + 0.42));
+  c.closePath(); c.fill();
+}
+
+function gambarGelas(i, ox, oy, lebar, tinggi) {
+  var q = hasil[i];
+  var x = ox + lebar / 2;
+  var dasar = oy + tinggi - 30;
+  var bibir = oy + 115;
+  var sisi = Math.min(75, lebar * 0.35);
+  var ry = Math.min(25, (dasar - bibir) / 8);
+  var rx = ry * 0.72;
+  var skalaAir = (dasar - bibir) * 0.85 / q.h2;
+  var permukaanAwal = dasar - parameter[1] * skalaAir;
+  var kenaikan = (q.h2 - parameter[1]) * skalaAir;
+
+  var mulai = bibir - ry - 5;
+  var airPenuh = permukaanAwal - kenaikan;
+  var tengah = (airPenuh + dasar) / 2;
+  var masuk = Math.min(dasar - ry, Math.max(airPenuh + ry, tengah));
+  var fraksiAkhir = 1, tujuan = masuk;
+  if (q.visual === "Tenggelam") tujuan = dasar - ry;
+  else if (q.visual === "Terapung") {
+    fraksiAkhir = q.persen / 100;
+    tujuan = permukaanAwal - kenaikan * fraksiAkhir + ry * (2 * fraksiAkhir - 1);
+  }
+
+  var langkah = posisi[i], y, fraksi;
+  if (langkah < 15) { y = mulai; fraksi = 0; }
+  else if (langkah < 65) {
+    var t = (langkah - 15) / 50; t = t * t * (3 - 2 * t);
+    y = mulai + (masuk - mulai) * t;
+    fraksi = Math.max(0, Math.min(1, (y + ry - permukaanAwal) / Math.max(1, 2 * ry - kenaikan)));
+  } else {
+    var t2 = Math.min(1, (langkah - 65) / 65); t2 = t2 * t2 * (3 - 2 * t2);
+    y = masuk + (tujuan - masuk) * t2;
+    fraksi = 1 + (fraksiAkhir - 1) * t2;
+  }
+  var air = permukaanAwal - kenaikan * fraksi;
+
+  /* badan gelas + air bergradasi */
+  ctx.fillStyle = "#f7fcff";
+  ctx.fillRect(x - sisi, bibir, sisi * 2, dasar - bibir);
+  for (var j = 0; j < 16; j++) {
+    var tt = j / 15;
+    ctx.fillStyle = "rgb(" + Math.round(185 - 100 * tt) + "," + Math.round(232 - 80 * tt) + "," + Math.round(248 - 50 * tt) + ")";
+    ctx.fillRect(x - sisi, air + (dasar - air) * j / 16, sisi * 2, (dasar - air) / 16 + 1);
+  }
+  /* telur bergradasi */
+  for (var k = 0; k < 16; k++) {
+    var tk = k / 16, a = 1 - 0.85 * tk;
+    ctx.fillStyle = "rgb(" + Math.round(155 + 100 * tk) + "," + Math.round(105 + 130 * tk) + "," + Math.round(70 + 130 * tk) + ")";
+    ctx.beginPath();
+    ctx.ellipse(x - rx * tk * 0.2, y - ry * tk * 0.2, Math.max(0.5, rx * a), Math.max(0.5, ry * a), 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  /* permukaan air + dinding gelas */
+  ctx.strokeStyle = "#288bb4"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - sisi, air); ctx.lineTo(x + sisi, air); ctx.stroke();
+  ctx.strokeStyle = "#527c90"; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x - sisi, bibir); ctx.lineTo(x - sisi, dasar);
+  ctx.lineTo(x + sisi, dasar); ctx.lineTo(x + sisi, bibir);
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(x, bibir, sisi, 4, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x - sisi + 5, bibir + 8); ctx.lineTo(x - sisi + 5, dasar - 8); ctx.stroke();
+
+  /* panah gaya */
+  var fa = q.penuh * fraksi;
+  var maks = Math.max.apply(null, hasil.map(function (a) { return Math.max(a.berat, a.penuh); }));
+  var skala = 35 / maks;
+  ctx.font = "12px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (fa > 0) {
+    panah(ctx, x - 8, y, x - 8, y - fa * skala, "green");
+    ctx.fillStyle = "green";
+    ctx.fillText("Fa", x - 23, y - fa * skala);
+  }
+  panah(ctx, x + 8, y, x + 8, y + q.berat * skala, "red");
+  ctx.fillStyle = "red";
+  ctx.fillText("W", x + 23, y + q.berat * skala);
+  if (langkah >= 130 && q.visual === "Tenggelam" && q.normal > 0) {
+    panah(ctx, x - 35, dasar, x - 35, dasar - Math.max(6, q.normal * skala), "purple");
+    ctx.fillStyle = "purple";
+    ctx.fillText("N", x - 45, dasar - 10);
+  }
+
+  /* label */
+  ctx.fillStyle = "#111";
+  ctx.font = "bold 15px Arial";
+  ctx.fillText("Gelas " + "ABC"[i] + " | " + fmtG(parameter[2 + i]) + " sdt", x, oy + 16);
+  ctx.font = "13px Arial";
+  ctx.fillText(langkah < 15 ? "Siap dicelupkan" : (langkah < 65 ? "Dicelupkan" : q.visual), x, oy + 36);
+  ctx.fillText("ρ = " + q.rho.toFixed(2) + " kg/m³", x, oy + 54);
+  ctx.fillText("Fa (animasi) = " + fa.toFixed(4) + " N", x, oy + tinggi - 13);
+}
+
+function animasi(now) {
+  requestAnimationFrame(animasi);
+  if (!hasil.length) return;
+  if (lastTick && now - lastTick < 30) return;
+  lastTick = now;
+  var s = siapkanKanvas(kanvas);
+  ctx.clearRect(0, 0, s.w, s.h);
+  ctx.fillStyle = "#eef6fa";
+  ctx.fillRect(0, 0, s.w, s.h);
+  if (s.w < 560) { /* ponsel: gelas ditumpuk vertikal */
+    var th = s.h / 3;
+    for (var i = 0; i < 3; i++) gambarGelas(i, 0, i * th, s.w, th);
+  } else {
+    var tw = s.w / 3;
+    for (var j = 0; j < 3; j++) gambarGelas(j, j * tw, 0, tw, s.h);
+  }
+  posisi = posisi.map(function (p) { return Math.min(130, p + 1); });
+}
+
+/* ---------- grafik ---------- */
+function gambarGrafik() {
+  if (!hasil.length) return;
+  var s = siapkanKanvas(grafik);
+  var lebar = s.w;
+  gtx.clearRect(0, 0, s.w, s.h);
+  gtx.fillStyle = "#fff";
+  gtx.fillRect(0, 0, s.w, s.h);
+  var maksimum = Math.max.apply(null, hasil.map(function (q) { return Math.max(q.penuh, q.berat); })) * 1.25;
+  var dasar = 138, atas = 34, tinggiBar = dasar - atas;
+  gtx.fillStyle = "#111";
+  gtx.font = "13px Arial"; gtx.textAlign = "center"; gtx.textBaseline = "middle";
+  gtx.fillText("Gaya apung penuh dan gaya berat (N)", lebar / 2, 14);
+  for (var j = 0; j < 5; j++) {
+    var gaya = maksimum * j / 4;
+    var y = dasar - gaya / maksimum * tinggiBar;
+    gtx.strokeStyle = "#dddddd"; gtx.lineWidth = 1;
+    gtx.beginPath(); gtx.moveTo(48, y); gtx.lineTo(lebar - 15, y); gtx.stroke();
+    gtx.fillStyle = "#111";
+    gtx.textAlign = "right";
+    gtx.fillText(gaya.toFixed(2), 42, y);
+    gtx.textAlign = "center";
+  }
+  gtx.strokeStyle = "#111";
+  gtx.beginPath(); gtx.moveTo(48, atas - 4); gtx.lineTo(48, dasar); gtx.lineTo(lebar - 15, dasar); gtx.stroke();
+  hasil.forEach(function (q, i) {
+    var x = 48 + (lebar - 63) * (i + 0.5) / 3;
+    var b = Math.min(28, (lebar - 63) / 15);
+    [[-b, q.penuh, "green"], [0, q.berat, "red"]].forEach(function (bar) {
+      var yy = dasar - bar[1] / maksimum * tinggiBar;
+      gtx.fillStyle = bar[2];
+      gtx.fillRect(x + bar[0], yy, b, dasar - yy);
+      gtx.font = "11px Arial";
+      gtx.fillText(bar[1].toFixed(3), x + bar[0] + b / 2, yy - 8);
+    });
+    gtx.fillStyle = "#111";
+    gtx.font = "13px Arial";
+    gtx.fillText("Gelas " + "ABC"[i], x, dasar + 14);
+  });
+  gtx.font = "13px Arial";
+  gtx.fillStyle = "green";
+  gtx.fillText("■ Gaya apung penuh", lebar / 2 - 78, dasar + 36);
+  gtx.fillStyle = "red";
+  gtx.fillText("■ Gaya berat", lebar / 2 + 78, dasar + 36);
+}
+
+/* ---------- tombol ---------- */
+document.getElementById("btn-terapkan").addEventListener("click", terapkan);
+document.getElementById("btn-ulangi").addEventListener("click", ulangi);
+document.getElementById("btn-reset").addEventListener("click", reset);
+var btnRumus = document.getElementById("btn-rumus");
+btnRumus.addEventListener("click", function () {
+  var panel = document.getElementById("rumus");
+  var tampil = panel.classList.toggle("tampil");
+  btnRumus.setAttribute("aria-expanded", tampil ? "true" : "false");
+  if (tampil) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+inputs.forEach(function (el) {
+  el.addEventListener("keydown", function (e) { if (e.key === "Enter") terapkan(); });
+});
+window.addEventListener("resize", gambarGrafik);
+
+terapkan();
+requestAnimationFrame(animasi);
+</script>
+</body>
+</html>
